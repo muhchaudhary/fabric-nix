@@ -3,6 +3,7 @@ from fabric.bluetooth.service import BluetoothClient
 import gi
 
 from fabric_config.services.audio_devices import AudioDevices
+from fabric_config.services.batteries import Batteries
 from fabric_config.services.brightness import Brightness
 from fabric_config.services.caffeine import Caffeine
 from fabric_config.services.cava import Cava
@@ -57,6 +58,8 @@ low_power = LowPower(power_profiles)
 system_stats = SystemStats(low_power)
 # failed units, stale pins, a full /nix/store, a pending reboot
 system_health = SystemHealth()
+# the PC's battery (if any) and peripherals' batteries, kept apart
+batteries = Batteries()
 # keyboard layout and Caps Lock
 keyboard = Keyboard()
 # outputs: mode, scale, VRR, mirroring (quick settings' display panel)
