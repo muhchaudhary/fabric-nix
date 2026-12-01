@@ -1,79 +1,75 @@
-import datetime
 import math
 from typing import Iterable, Literal
 
 import cairo
-import psutil
 from fabric import Property
-from fabric.core.fabricator import Fabricator
 from fabric.utils import get_relative_path
 from fabric.widgets.box import Box
 from fabric.widgets.button import Button
 from fabric.widgets.widget import Widget
 from gi.repository import Gdk, Gtk, Rsvg, Pango
 
+import fabric_config.config as config
 from fabric_config.snippits.animator import Animator
 
 
+def _duration(seconds: int) -> str:
+    hours, minutes = divmod(round(seconds / 60), 60)
+    return f"{hours}h {minutes:02d}m" if hours else f"{minutes}m"
+
+
 class BatteryIndicator(Box):
+    """The PC's own battery. Hidden on a desktop: peripherals' batteries are
+    in the device batteries button instead."""
+
     def __init__(self, **kwargs):
         super().__init__(v_align="center", h_align="start", **kwargs)
-        if not psutil.sensors_battery():
-            # Hide rather than destroy: the caller still adds this widget to
-            # its layout, and a destroyed widget there crashes when drawn.
-            self.set_no_show_all(True)
-            self.set_visible(False)
-            return
+        # shown only while there's a system battery, whatever show_all() runs
+        self.set_no_show_all(True)
 
         self.is_charging = False
-        self.curr_percent = 0
+        self.curr_percent = -1
         self.battery_button = Button(
             style_classes=["button-basic", "button-basic-props", "button-border"]
         )
         self.battery_body = BatteryBodyWidget(
             name="battery-cairo-icon", percentage=0, style_classes="default"
         )
-
         self.current_class = ""
-
-        self.battery = Fabricator(
-            poll_from=self.poll_batt, interval=10000, on_changed=self.update_battery
-        )
-        self.battery_button.add(
-            Box(
-                children=[
-                    self.battery_body,
-                ]
-            )
-        )
-
+        self.battery_button.add(Box(children=[self.battery_body]))
+        self.battery_button.show_all()
         self.add(self.battery_button)
 
-    def update_battery(self, _, value):
-        percent = int(value.percent)
-        secsleft = value.secsleft
-        charging = value.power_plugged
+        config.batteries.connect("changed", lambda *_: self.update_battery())
+        self.update_battery()
 
-        state_changed = percent != self.curr_percent or self.is_charging != charging
-        if not state_changed:
+    def update_battery(self):
+        battery = config.batteries.system
+        self.set_visible(battery is not None)
+        if battery is None:
             return
 
+        percent = battery.percent
+        charging = battery.plugged
+        if charging:
+            tooltip = f"{percent}% " + (
+                "Charging" if battery.charging else "Plugged in"
+            )
+            if battery.charging and battery.seconds_left:
+                tooltip += f", full in {_duration(battery.seconds_left)}"
+        elif battery.seconds_left:
+            tooltip = f"{percent}%, {_duration(battery.seconds_left)} left"
+        else:
+            tooltip = f"{percent}%"
+        self.battery_button.set_tooltip_text(tooltip)
+
+        if percent == self.curr_percent and charging == self.is_charging:
+            return
         self.update_battery_class(percent, charging)
         self.curr_percent = percent
         self.battery_body.percentage = percent
         self.is_charging = charging
         self.battery_body.is_charging = charging
-
-        if charging:
-            self.battery_button.set_tooltip_text(f"{percent}% Charging")
-        else:
-            self.battery_button.set_tooltip_text(
-                f"{percent}% {datetime.timedelta(seconds=secsleft)} left"
-            )
-
-    def poll_batt(self, _):
-        battery = psutil.sensors_battery()
-        return battery if battery else None
 
     def update_battery_class(self, percent, is_charging):
         if is_charging:

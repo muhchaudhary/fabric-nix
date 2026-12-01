@@ -1,0 +1,50 @@
+@use '../../tokens' as *;
+@use '../../mixins' as *;
+
+/* Bar button: only shown while a device reports a battery */
+#device-batteries-button {
+  &.low image, &.low label           { color: var(--yellow); }
+  &.critical image, &.critical label { color: var(--red); }
+  &.charging image                   { color: var(--green); }
+}
+#device-batteries-count { font-size: 11px; color: var(--fg-dim); }
+
+/* Device batteries popup */
+#device-batteries-panel {
+  @include panel($radius-xl);
+  margin: 6px;
+  min-width: 320px;
+}
+
+#device-batteries-title   { font-size: 16px; font-weight: 700; }
+#device-batteries-summary { font-size: 12px; color: var(--fg-dim); }
+
+#device-battery {
+  padding: 10px $gap-md;
+  border-radius: $radius-md;
+  background-color: a(var(--fg), 0.06);
+  border: 1px solid a(var(--fg), 0.08);
+
+  levelbar trough {
+    min-height: 6px;
+    border-radius: 3px;
+    border: none;
+    background-color: a(var(--fg), 0.12);
+  }
+  levelbar block {
+    border-radius: 3px;
+    border: none;
+    &.filled { background-color: var(--accent); }
+    &.empty  { background-color: transparent; }
+  }
+
+  &.charging levelbar block.filled { background-color: var(--green); }
+  &.low levelbar block.filled      { background-color: var(--yellow); }
+  &.critical levelbar block.filled { background-color: var(--red); }
+  &.low #device-battery-percent      { color: var(--yellow); }
+  &.critical #device-battery-percent { color: var(--red); }
+}
+
+#device-battery-name    { font-weight: 600; }
+#device-battery-percent { font-weight: 600; }
+#device-battery-detail  { font-size: 12px; color: var(--fg-dim); }

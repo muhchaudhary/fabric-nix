@@ -21,6 +21,9 @@ from fabric_config.components.bar.widgets import (
 from fabric_config.components.bar.widgets.clipboard_history import (
     ClipboardHistoryButton,
 )
+from fabric_config.components.bar.widgets.device_batteries import (
+    DeviceBatteriesButton,
+)
 from fabric_config.components.bar.widgets.keyboard_indicator import (
     KeyboardIndicator,
 )
@@ -215,6 +218,7 @@ class StatusBarSeperated(WaylandWindow):
             style_classes=["button-basic", "button-basic-props", "button-border"],
         )
         self.battery = BatteryIndicator()
+        self.device_batteries = DeviceBatteriesButton()
         self.quick_settings = QuickSettingsButton()
         self.notification_button = NotificationCenterButton()
         self.prayer_times = PrayerTimesButton()
@@ -242,6 +246,7 @@ class StatusBarSeperated(WaylandWindow):
                     self.keyboard,
                     self.notification_button,
                     self.quick_settings,
+                    self.device_batteries,
                     self.battery,
                     BarDivider(),
                     self.date_time,
